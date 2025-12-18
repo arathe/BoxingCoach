@@ -14,6 +14,15 @@ const PUNCH_NAMES = {
     6: 'Rear Uppercut'
 };
 
+const PUNCH_ICONS = {
+    1: '👊',      // Jab - straight punch
+    2: '💥',      // Cross - power straight
+    3: '↩️',      // Lead Hook - curved
+    4: '↪️',      // Rear Hook - curved
+    5: '⬆️',      // Lead Uppercut - upward
+    6: '🔼'       // Rear Uppercut - upward
+};
+
 // Combination library organized by difficulty and purpose
 const COMBINATIONS = {
     beginner: [
@@ -86,64 +95,121 @@ const state = {
     comboTimeRemaining: 0,
     phase: 'setup',         // setup, getReady, round, rest, complete
     timerInterval: null,
-    audioContext: null
+    audioContext: null,
+    highlightIndex: 0,
+    highlightInterval: null,
+    roundWarningPlayed: false,
+    comboWarningPlayed: false
 };
 
 // ==================== AUDIO ====================
 
-function initAudio() {
-    if (state.audioContext) return;
-    state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+// Pre-generated beep sounds as base64 WAV files
+const BEEP_HIGH = createBeepDataUrl(880, 0.15);
+const BEEP_MID = createBeepDataUrl(550, 0.15);
+const BEEP_LOW = createBeepDataUrl(440, 0.2);
+
+function createBeepDataUrl(frequency, duration) {
+    const sampleRate = 44100;
+    const samples = Math.floor(sampleRate * duration);
+    const buffer = new ArrayBuffer(44 + samples * 2);
+    const view = new DataView(buffer);
+
+    // WAV header
+    const writeString = (offset, string) => {
+        for (let i = 0; i < string.length; i++) {
+            view.setUint8(offset + i, string.charCodeAt(i));
+        }
+    };
+
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + samples * 2, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeString(36, 'data');
+    view.setUint32(40, samples * 2, true);
+
+    // Generate sine wave with fade out
+    for (let i = 0; i < samples; i++) {
+        const t = i / sampleRate;
+        const fadeOut = Math.min(1, (duration - t) / 0.05);
+        const sample = Math.sin(2 * Math.PI * frequency * t) * 0.5 * fadeOut;
+        view.setInt16(44 + i * 2, sample * 32767, true);
+    }
+
+    const blob = new Blob([buffer], { type: 'audio/wav' });
+    return URL.createObjectURL(blob);
 }
 
-function playTone(frequency, duration, type = 'sine') {
-    if (!state.audioContext) initAudio();
+async function initAudio() {
+    // Pre-warm audio by creating and immediately pausing audio elements
+    state.audioReady = true;
+    console.log('Audio initialized');
+}
 
-    const oscillator = state.audioContext.createOscillator();
-    const gainNode = state.audioContext.createGain();
-
-    oscillator.connect(gainNode);
-    gainNode.connect(state.audioContext.destination);
-
-    oscillator.frequency.value = frequency;
-    oscillator.type = type;
-
-    gainNode.gain.setValueAtTime(0.3, state.audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, state.audioContext.currentTime + duration);
-
-    oscillator.start(state.audioContext.currentTime);
-    oscillator.stop(state.audioContext.currentTime + duration);
+function playBeep(type = 'mid') {
+    try {
+        let src;
+        switch(type) {
+            case 'high': src = BEEP_HIGH; break;
+            case 'low': src = BEEP_LOW; break;
+            default: src = BEEP_MID;
+        }
+        const audio = new Audio(src);
+        audio.volume = 1.0;
+        audio.play().catch(e => console.error('Audio play failed:', e));
+    } catch (e) {
+        console.error('Beep error:', e);
+    }
 }
 
 function playRoundStart() {
     // Triple beep - high energy
-    playTone(880, 0.15);
-    setTimeout(() => playTone(880, 0.15), 200);
-    setTimeout(() => playTone(1100, 0.3), 400);
+    playBeep('high');
+    setTimeout(() => playBeep('high'), 200);
+    setTimeout(() => playBeep('high'), 400);
 }
 
 function playRoundEnd() {
     // Double low beep
-    playTone(440, 0.2);
-    setTimeout(() => playTone(330, 0.4), 250);
+    playBeep('low');
+    setTimeout(() => playBeep('low'), 250);
 }
 
 function playComboChange() {
     // Quick chirp
-    playTone(660, 0.1);
+    playBeep('mid');
+}
+
+function playRoundWarning() {
+    // Double warning tone - round ending soon
+    playBeep('mid');
+    setTimeout(() => playBeep('mid'), 200);
+}
+
+function playComboWarning() {
+    // Single soft warning - combo ending soon
+    playBeep('low');
 }
 
 function playCountdown() {
     // Single beep
-    playTone(550, 0.1);
+    playBeep('mid');
 }
 
 function playWorkoutComplete() {
     // Victory fanfare
-    playTone(523, 0.2);
-    setTimeout(() => playTone(659, 0.2), 200);
-    setTimeout(() => playTone(784, 0.2), 400);
-    setTimeout(() => playTone(1047, 0.4), 600);
+    playBeep('mid');
+    setTimeout(() => playBeep('mid'), 200);
+    setTimeout(() => playBeep('high'), 400);
+    setTimeout(() => playBeep('high'), 600);
 }
 
 // ==================== WORKOUT GENERATION ====================
@@ -317,6 +383,7 @@ function updateComboDisplay() {
     if (state.phase === 'rest' || state.phase === 'getReady') {
         comboSection.classList.add('hidden');
         restSection.classList.remove('hidden');
+        stopHighlightCycle();
 
         // Show next combo preview
         const nextCombo = document.getElementById('next-combo');
@@ -337,10 +404,16 @@ function updateComboDisplay() {
     const currentCombo = state.workout[state.currentRound].combos[state.currentComboIndex];
     if (!currentCombo) return;
 
-    // Update punch display
+    // Update punch display with icons
     comboDisplay.innerHTML = currentCombo.combo
-        .map(punch => `<span class="combo-punch">${punch}</span>`)
+        .map((punch, index) => `<span class="combo-punch" data-index="${index}">
+            <span class="punch-number">${punch}</span>
+            <span class="punch-icon">${PUNCH_ICONS[punch]}</span>
+        </span>`)
         .join('');
+
+    // Start highlight cycle if not already running
+    startHighlightCycle(currentCombo.combo.length);
 
     // Update names
     comboNames.textContent = currentCombo.combo
@@ -378,10 +451,56 @@ function updatePauseButton() {
     }
 }
 
+// ==================== HIGHLIGHT CYCLE ====================
+
+function startHighlightCycle(comboLength) {
+    // Don't restart if already running with same length
+    if (state.highlightInterval && state.currentComboLength === comboLength) {
+        return;
+    }
+
+    stopHighlightCycle();
+    state.currentComboLength = comboLength;
+    state.highlightIndex = 0;
+
+    updateHighlight();
+
+    // Cycle through punches every 800ms for a slow, readable pace
+    state.highlightInterval = setInterval(() => {
+        if (state.isPaused) return;
+
+        state.highlightIndex = (state.highlightIndex + 1) % comboLength;
+        updateHighlight();
+    }, 800);
+}
+
+function stopHighlightCycle() {
+    if (state.highlightInterval) {
+        clearInterval(state.highlightInterval);
+        state.highlightInterval = null;
+    }
+    state.currentComboLength = 0;
+}
+
+function updateHighlight() {
+    const punches = document.querySelectorAll('.combo-punch');
+    punches.forEach((punch, index) => {
+        if (index === state.highlightIndex) {
+            punch.classList.add('highlighted');
+        } else {
+            punch.classList.remove('highlighted');
+        }
+    });
+}
+
 // ==================== WORKOUT FLOW ====================
 
-function startWorkout() {
-    initAudio();
+async function startWorkout() {
+    await initAudio();
+
+    // Play a short beep immediately to confirm audio is working
+    playBeep('mid');
+
     generateWorkout();
 
     state.currentRound = 0;
@@ -430,6 +549,18 @@ function startTimer() {
             }
         }
 
+        // Round warning at 10 seconds remaining
+        if (state.phase === 'round' && state.timeRemaining <= 10 && state.timeRemaining > 9.5 && !state.roundWarningPlayed) {
+            playRoundWarning();
+            state.roundWarningPlayed = true;
+        }
+
+        // Combo warning at 5 seconds remaining
+        if (state.phase === 'round' && state.comboTimeRemaining <= 5 && state.comboTimeRemaining > 4.5 && !state.comboWarningPlayed) {
+            playComboWarning();
+            state.comboWarningPlayed = true;
+        }
+
         // Check for combo change during round
         if (state.phase === 'round' && state.comboTimeRemaining <= 0) {
             nextCombo();
@@ -455,6 +586,9 @@ function nextCombo() {
     }
 
     state.comboTimeRemaining = COMBO_DURATION;
+    state.comboWarningPlayed = false; // Reset warning for new combo
+    stopHighlightCycle(); // Reset for new combo
+    state.highlightIndex = 0;
     playComboChange();
     updateComboDisplay();
 }
@@ -467,6 +601,8 @@ function handlePhaseEnd() {
             state.timeRemaining = ROUND_DURATION;
             state.comboTimeRemaining = COMBO_DURATION;
             state.currentComboIndex = 0;
+            state.roundWarningPlayed = false;
+            state.comboWarningPlayed = false;
             playRoundStart();
             break;
 
@@ -492,6 +628,8 @@ function handlePhaseEnd() {
             state.phase = 'round';
             state.timeRemaining = ROUND_DURATION;
             state.comboTimeRemaining = COMBO_DURATION;
+            state.roundWarningPlayed = false;
+            state.comboWarningPlayed = false;
             playRoundStart();
             break;
     }
@@ -521,6 +659,8 @@ function stopWorkout() {
         clearInterval(state.timerInterval);
         state.timerInterval = null;
     }
+
+    stopHighlightCycle();
 }
 
 function completeWorkout() {

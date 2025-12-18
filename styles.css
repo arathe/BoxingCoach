@@ -464,22 +464,36 @@ body {
 
 .combo-punch {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: min(4.5rem, 18vw);
-    height: min(4.5rem, 18vw);
-    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    width: min(5rem, 20vw);
+    height: min(6rem, 24vw);
+    background: linear-gradient(135deg, var(--dark) 0%, var(--darker) 100%);
     border-radius: 1rem;
     font-family: var(--font-display);
-    font-size: min(2.5rem, 10vw);
-    box-shadow: var(--shadow-glow);
-    animation: punchPop 0.3s ease-out;
+    box-shadow: var(--shadow-md);
+    opacity: 0.5;
+    transition: all 0.4s ease;
+    gap: 0.25rem;
+    padding: 0.5rem;
 }
 
-@keyframes punchPop {
-    0% { transform: scale(0.8); opacity: 0; }
-    50% { transform: scale(1.1); }
-    100% { transform: scale(1); opacity: 1; }
+.combo-punch.highlighted {
+    opacity: 1;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    transform: scale(1.1);
+    box-shadow: 0 0 40px rgba(255, 59, 59, 0.5);
+}
+
+.combo-punch .punch-number {
+    font-size: min(2rem, 8vw);
+    line-height: 1;
+}
+
+.combo-punch .punch-icon {
+    font-size: min(1.25rem, 5vw);
+    opacity: 0.9;
 }
 
 .combo-names {
@@ -712,9 +726,16 @@ body {
     }
 
     .combo-punch {
-        width: 3.5rem;
-        height: 3.5rem;
-        font-size: 2rem;
+        width: 4rem;
+        height: 5rem;
+    }
+
+    .combo-punch .punch-number {
+        font-size: 1.5rem;
+    }
+
+    .combo-punch .punch-icon {
+        font-size: 1rem;
     }
 
     .stats-grid {
@@ -749,9 +770,16 @@ body {
     }
 
     .combo-punch {
-        width: 5rem;
-        height: 5rem;
-        font-size: 3rem;
+        width: 5.5rem;
+        height: 6.5rem;
+    }
+
+    .combo-punch .punch-number {
+        font-size: 2.5rem;
+    }
+
+    .combo-punch .punch-icon {
+        font-size: 1.5rem;
     }
 }
 
