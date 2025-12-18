@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boxing Coach - Train Like a Champion</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Setup Screen -->
+        <div id="setup-screen" class="screen active">
+            <div class="container">
+                <header class="hero">
+                    <div class="logo">
+                        <span class="glove">🥊</span>
+                        <h1>BOXING<br>COACH</h1>
+                    </div>
+                    <p class="tagline">Train Like a Champion</p>
+                </header>
+
+                <div class="setup-card">
+                    <h2>Configure Your Workout</h2>
+
+                    <div class="input-group">
+                        <label for="duration">Workout Duration</label>
+                        <div class="duration-selector">
+                            <button class="duration-btn" data-duration="15">15 min</button>
+                            <button class="duration-btn active" data-duration="30">30 min</button>
+                            <button class="duration-btn" data-duration="45">45 min</button>
+                            <button class="duration-btn" data-duration="60">60 min</button>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="intensity">Intensity Level</label>
+                        <div class="intensity-selector">
+                            <button class="intensity-btn" data-intensity="beginner">
+                                <span class="intensity-icon">🔥</span>
+                                <span class="intensity-label">Beginner</span>
+                            </button>
+                            <button class="intensity-btn active" data-intensity="intermediate">
+                                <span class="intensity-icon">🔥🔥</span>
+                                <span class="intensity-label">Intermediate</span>
+                            </button>
+                            <button class="intensity-btn" data-intensity="advanced">
+                                <span class="intensity-icon">🔥🔥🔥</span>
+                                <span class="intensity-label">Advanced</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="workout-preview">
+                        <div class="preview-item">
+                            <span class="preview-value" id="preview-rounds">8</span>
+                            <span class="preview-label">Rounds</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-value">3:00</span>
+                            <span class="preview-label">Per Round</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-value" id="preview-rest">1:00</span>
+                            <span class="preview-label">Rest</span>
+                        </div>
+                    </div>
+
+                    <button id="start-workout-btn" class="btn-primary">
+                        <span>START WORKOUT</span>
+                        <span class="btn-icon">→</span>
+                    </button>
+                </div>
+
+                <div class="punch-legend">
+                    <h3>Punch Reference</h3>
+                    <div class="legend-grid">
+                        <div class="legend-item"><span class="punch-num">1</span> Jab</div>
+                        <div class="legend-item"><span class="punch-num">2</span> Cross</div>
+                        <div class="legend-item"><span class="punch-num">3</span> Lead Hook</div>
+                        <div class="legend-item"><span class="punch-num">4</span> Rear Hook</div>
+                        <div class="legend-item"><span class="punch-num">5</span> Lead Uppercut</div>
+                        <div class="legend-item"><span class="punch-num">6</span> Rear Uppercut</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workout Screen -->
+        <div id="workout-screen" class="screen">
+            <div class="workout-container">
+                <div class="workout-header">
+                    <div class="round-indicator">
+                        <span class="current-phase" id="current-phase">ROUND</span>
+                        <span class="round-number" id="round-display">1 / 8</span>
+                    </div>
+                    <button id="quit-btn" class="btn-quit">✕</button>
+                </div>
+
+                <div class="timer-section">
+                    <div class="timer-ring">
+                        <svg class="progress-ring" viewBox="0 0 200 200">
+                            <circle class="progress-ring-bg" cx="100" cy="100" r="90"/>
+                            <circle class="progress-ring-fill" cx="100" cy="100" r="90" id="progress-ring"/>
+                        </svg>
+                        <div class="timer-display">
+                            <span class="timer-time" id="timer-display">3:00</span>
+                            <span class="timer-label" id="timer-label">GET READY</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="combo-section" id="combo-section">
+                    <div class="combo-label">CURRENT COMBO</div>
+                    <div class="combo-display" id="combo-display">
+                        <span class="combo-punch">1</span>
+                        <span class="combo-punch">2</span>
+                    </div>
+                    <div class="combo-names" id="combo-names">Jab - Cross</div>
+                    <div class="combo-instruction" id="combo-instruction">Repeat for 30 seconds</div>
+                </div>
+
+                <div class="rest-section hidden" id="rest-section">
+                    <div class="rest-message">
+                        <span class="rest-icon">💧</span>
+                        <span class="rest-text">REST & RECOVER</span>
+                    </div>
+                    <div class="next-up">
+                        <span class="next-label">NEXT UP:</span>
+                        <span class="next-combo" id="next-combo">1-2-3</span>
+                    </div>
+                </div>
+
+                <div class="workout-controls">
+                    <button id="pause-btn" class="btn-control btn-pause">
+                        <span class="pause-icon">❚❚</span>
+                        <span class="play-icon hidden">▶</span>
+                    </button>
+                </div>
+
+                <div class="workout-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="workout-progress"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <span id="elapsed-time">0:00</span>
+                        <span id="total-time">/ 30:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Complete Screen -->
+        <div id="complete-screen" class="screen">
+            <div class="container">
+                <div class="complete-content">
+                    <div class="trophy">🏆</div>
+                    <h1>WORKOUT<br>COMPLETE!</h1>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-value" id="final-rounds">8</span>
+                            <span class="stat-label">Rounds</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="final-time">30:00</span>
+                            <span class="stat-label">Total Time</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="final-combos">24</span>
+                            <span class="stat-label">Combos</span>
+                        </div>
+                    </div>
+                    <button id="new-workout-btn" class="btn-primary">
+                        <span>NEW WORKOUT</span>
+                        <span class="btn-icon">→</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
